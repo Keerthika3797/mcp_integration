@@ -5,28 +5,31 @@ Enterprise-grade test automation platform with AI-powered test generation, self-
 ## 🚀 Key Features
 
 ### Core Capabilities
-- **AI-Powered Test Generation**: Generate Playwright test scripts from recorded flows
-- **Self-Healing Tests**: Automatically fix failing locators using AI and web search
-- **Smart Recorder**: Record user interactions with enriched metadata
-- **Trace Analysis**: Compare captured actions vs actual browser events to diagnose missing steps
-- **Enhanced MutationObserver**: Capture programmatic DOM changes (checkboxes, buttons, custom components)
-- **Vector Database**: Intelligent context retrieval for test generation
-- **Multi-Framework Support**: Playwright, Cypress, Selenium
-- **Excel Integration**: Generate manual test cases with data mapping
+- **🤖 AI-Powered Test Generation**: Generate Playwright test scripts using GitHub Copilot Direct SDK
+- **🔧 Self-Healing Tests**: Automatically fix failing locators using AI and official Playwright documentation
+- **📹 Smart Recorder**: Record user interactions with enriched metadata and DOM capture
+- **🔍 Trace Analysis**: Compare recorded actions vs Playwright trace to diagnose missing steps
+- **💾 Vector Database**: Intelligent context retrieval for test generation
+- **📊 Excel Integration**: Generate manual test cases with data mapping
 
-### MCP Integrations (New!)
-- **Microsoft Docs MCP**: Official Playwright documentation and code samples
-- **GitHub MCP**: Search repositories for test patterns
-- **Filesystem MCP**: Safe file operations with automatic backups
-- **Playwright Test MCP**: Browser automation and test generation
+### MCP Integrations
+- **📚 Microsoft Docs MCP**: Official Playwright documentation and code samples (FREE)
+- **🐙 GitHub MCP**: Search repositories for test patterns
+- **📁 Filesystem MCP**: Safe file operations with automatic backups
+- **🎭 Playwright Test MCP**: Browser automation and test generation
 
-**Self-Healing**: Uses playwright-test-healer agent methodology (100% FREE)
+### GitHub Copilot Direct SDK
+- **No VS Code Required**: Works in any IDE or terminal
+- **Direct API Access**: Token-based authentication with GitHub Copilot
+- **Multiple Models**: Support for GPT-4, GPT-3.5-turbo, Claude Sonnet 4.5
+- **Simple Setup**: 5-minute configuration with GitHub token
 
 ## 📋 Prerequisites
 
 - **Python 3.10+**
 - **Node.js 18+** (for MCP servers and frontend)
 - **Git**
+- **GitHub Account** with Copilot subscription
 - **Playwright browsers** (installed via script)
 
 ## 🛠️ Quick Setup
@@ -66,42 +69,61 @@ This script will:
 
 ### 4. Configure Environment Variables
 
-Edit `.env` and add your API keys:
+Edit `.env` and add your GitHub token:
 
 ```env
-# Required for GitHub Copilot Direct SDK & GitHub MCP operations
+# GitHub Copilot Direct SDK & GitHub MCP
 # Get from: https://github.com/settings/tokens
-# Required scopes: copilot, read:user, repo, read:org
+# Required scopes: read:user, user:email (copilot access required)
 GITHUB_TOKEN=your_github_personal_access_token
-
-# Optional: AI test generation (if not using Copilot)
-AZURE_OPENAI_KEY=your_azure_openai_key
-AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
 
 # Copilot Configuration
 COPILOT_MODE=direct  # Use Direct SDK (no VS Code needed)
 ```
 
-**Get API Keys:**
-- GitHub Token: https://github.com/settings/tokens (scopes: `copilot`, `read:user`, `repo`, `read:org`)
-- Azure OpenAI: https://portal.azure.com/ (optional if using Copilot)
+**Get Your GitHub Token:**
 
-**Copilot Setup:** See [QUICKSTART_COPILOT_DIRECT.md](QUICKSTART_COPILOT_DIRECT.md) for 5-minute setup guide
+1. Visit: https://github.com/settings/tokens
+2. Click "Generate new token (classic)"
+3. Name: `Copilot API Access`
+4. Select scopes: `read:user`, `user:email`
+5. Generate and copy the token
+6. Add to `.env` file
 
-**Note:** Self-healing uses GitHub Copilot Direct SDK - no VS Code extension needed!
+**Quick Setup Guide:** See [QUICKSTART_COPILOT_DIRECT.md](QUICKSTART_COPILOT_DIRECT.md) for complete 5-minute setup
+
+**Verify Setup:**
+```powershell
+python verify_copilot_direct.py
+```
 
 ### 5. Install Playwright Browsers
 
 ```powershell
-playwright install chromium firefox webkit
+playwright install chromium
 ```
 
-### 6. Setup Frontend
+### 6. Setup Frontend (Optional)
 
 ```powershell
 cd frontend
 npm install
 cd ..
+```
+
+### 7. Verify Installation
+
+```powershell
+python check_health.py
+```
+
+Expected output:
+```
+✅ MCP Client: OK
+✅ Playwright MCP Recorder: Available: True
+✅ Microsoft Docs MCP: OK
+✅ GitHub MCP: OK
+✅ Copilot Client: Direct SDK - Model: gpt-4
 ```
 
 ## 🎯 Running the Application
@@ -237,17 +259,17 @@ results = docs_mcp.search_docs("Playwright locators")
 samples = docs_mcp.search_code_samples("getByRole", language="typescript")
 ```
 
-### Self-Healing with Playwright Test Healer
+### Self-Healing Architecture
 
-**Purpose:** Systematic debugging using playwright-test-healer methodology (FREE)
+**Purpose:** Automatic test repair using GitHub Copilot Direct SDK
 
-The system uses the playwright-test-healer agent approach:
-1. Analyze error logs systematically
-2. Use Microsoft Docs for official best practices
-3. Generate resilient locators from UI crawl data
-4. Apply proven debugging patterns
+The system combines:
+1. **Microsoft Docs MCP**: Official Playwright best practices (FREE)
+2. **GitHub Copilot Direct SDK**: AI-powered locator generation
+3. **Playwright MCP**: Real-time DOM state capture
+4. **UI Crawl Data**: Current page structure analysis
 
-No web search API needed - all free tools!
+Result: Intelligent, resilient locator generation with zero manual intervention.
 
 ### GitHub MCP
 
@@ -333,19 +355,31 @@ python -m pytest --cov=app --cov-report=html
 6. Review preview
 7. Push to repository
 
-### Workflow 3: Self-Healing Failed Tests (100% FREE)
+### Workflow 3: Self-Healing Failed Tests
 
-1. Test execution fails
-2. System captures error logs
-3. Consults Microsoft Docs for best practices
-4. Analyzes UI crawl data
-5. Uses playwright-test-healer methodology
-6. Generates fixed locators
-7. Updates locator cache
+1. Test execution fails with locator error
+2. System captures error logs and DOM state
+3. Playwright MCP crawls current page structure
+4. Microsoft Docs MCP provides best practices
+5. GitHub Copilot Direct SDK generates resilient locators
+6. Test automatically retries with healed script
+7. Updates locator cache for future use
 
-**No paid APIs required!**
+**Included with GitHub Copilot subscription**
 
 ## 🔍 Troubleshooting
+
+### GitHub Token Authentication Failed
+
+```
+Error: Authentication failed. Please check your GITHUB_TOKEN
+```
+
+**Solution:**
+1. Verify token at: https://github.com/settings/tokens
+2. Ensure GitHub Copilot subscription is active
+3. Check token has required scopes: `read:user`, `user:email`
+4. Generate new token if expired
 
 ### MCP Server Not Found
 
@@ -353,43 +387,45 @@ python -m pytest --cov=app --cov-report=html
 Error: npx: command not found
 ```
 
-**Solution:** Install Node.js from https://nodejs.org/
+**Solution:** Install Node.js 18+ from https://nodejs.org/
 
-### GitHub Rate Limit
+### Copilot Rate Limit
 
 ```
-Error: GitHub API rate limit exceeded
+Error: Rate limit exceeded. Please try again later.
 ```
 
-**Solution:** Add `GITHUB_TOKEN` to `.env` file
+**Solution:** Wait a few minutes, check your Copilot plan limits
 
 ### Import Errors
 
 ```
-ModuleNotFoundError: No module named 'app.core.mcp_client'
+ModuleNotFoundError: No module named 'app.core.llm_client_direct'
 ```
 
-**Solution:** Ensure you're running from the project root and virtual environment is activated
+**Solution:**
+1. Activate virtual environment: `.\venv\Scripts\activate`
+2. Install dependencies: `pip install -r requirements.txt`
+3. Run from project root directory
 
 ## 📚 Documentation
 
-### Core Docs
-- [MCP Integration Guide](docs/MCP_INTEGRATION.md) - Complete MCP setup and usage
-- [Runtime Self-Healing](docs/RUNTIME_SELF_HEALING.md) - How incorrect XPath gets fixed automatically ⭐
-- [Trace Analysis](docs/TRACE_ANALYSIS.md) - Diagnose missing recorder actions with Playwright trace ⭐
-- [Trace Analysis Quick Ref](docs/TRACE_ANALYSIS_QUICK_REF.md) - Quick reference for trace analysis
-- [Self-Healing Flow Diagram](docs/self_healing_flow.md) - Visual guide to self-healing process
-- [Free Self-Healing Methodology](docs/FREE_SELF_HEALING.md) - Free approach without paid APIs
+### Quick Start
+- [QUICKSTART_COPILOT_DIRECT.md](QUICKSTART_COPILOT_DIRECT.md) - 5-minute Copilot setup ⭐
+- [COPILOT_DIRECT_SDK.md](COPILOT_DIRECT_SDK.md) - Complete Copilot SDK guide
+- [README.md](README.md) - This file
+
+### Core Features
+- [Runtime Self-Healing](docs/RUNTIME_SELF_HEALING.md) - Automatic locator fixing ⭐
+- [MCP Integration Guide](docs/MCP_INTEGRATION.md) - MCP setup and usage
+- [Trace Analysis](docs/TRACE_ANALYSIS.md) - Diagnose missing actions ⭐
+- [Test Data Setup](TEST_DATA_SETUP_GUIDE.md) - Excel data integration
+- [Self-Healing Complete Guide](SELF_HEALING_COMPLETE.md) - Comprehensive guide
 
 ### API & Development
 - [API Contract](docs/api_contract.md) - Backend API endpoints
-- [FastAPI Server](docs/fastapi_server.md) - Server architecture
-- [Deployment Runbook](docs/deployment_runbook.md) - Production deployment
-
-### Recording & Testing
-- [Recorder to Script Flow](docs/RECORDER_TO_SCRIPT_FLOW.md) - End-to-end recording workflow
-- [Test Data Mapping UI](docs/TEST_DATA_MAPPING_UI.md) - Excel test case generation
 - [Agentic Test Script Engineer](docs/AGENTIC_TEST_SCRIPT_ENGINEER.md) - AI agent architecture
+- [Recorder to Script Flow](docs/RECORDER_TO_SCRIPT_FLOW.md) - Recording workflow
 
 ## 🎯 Quick Reference
 
@@ -446,11 +482,22 @@ fs_mcp = get_filesystem_mcp()
 fs_mcp.safe_write_file(Path("test.spec.ts"), content, backup=True)
 ```
 
-- [MCP Integration Guide](docs/MCP_INTEGRATION.md)
-- [Agentic Test Script Engineer](docs/AGENTIC_TEST_SCRIPT_ENGINEER.md)
-- [Recorder to Script Flow](docs/RECORDER_TO_SCRIPT_FLOW.md)
-- [API Contract](docs/api_contract.md)
-- [Test Data Mapping](docs/TEST_DATA_MAPPING_UI.md)
+### Direct Copilot SDK Usage
+
+```python
+from app.core.llm_client_direct import DirectCopilotClient
+
+# Initialize client
+client = DirectCopilotClient(temperature=0.2, model="gpt-4")
+
+# Generate test code
+response = client.invoke("Generate a Playwright login test")
+print(response.content)
+
+# Self-healing
+from app.core.llm_client_direct import ask_llm_to_self_heal
+fixed_script = ask_llm_to_self_heal(failed_script, error_logs, ui_crawl_data)
+```
 
 ## 🤝 Contributing
 
@@ -467,7 +514,14 @@ This project is proprietary software for enterprise use.
 ## 🙏 Acknowledgments
 
 - **Playwright** - Browser automation framework
-- **Claude AI** - AI-powered test generation
-- **Model Context Protocol** - MCP integrations
+- **GitHub Copilot** - AI-powered test generation and self-healing
+- **Model Context Protocol (MCP)** - AI agent integrations
+- **Microsoft Docs** - Official Playwright documentation
 - **FastAPI** - Backend framework
 - **React** - Frontend framework
+
+## 🚀 Getting Started
+
+**New users:** Start with [QUICKSTART_COPILOT_DIRECT.md](QUICKSTART_COPILOT_DIRECT.md) for fastest setup!
+
+**Full documentation:** See [docs/](docs/) folder for comprehensive guides.
