@@ -413,13 +413,13 @@ class AgenticScriptAgent:
         Defaults to Copilot endpoints. Falls back to Azure OpenAI only if Copilot is not available.
         """
         if self.llm is None:
-            # Default to Copilot bridge (http://localhost:3030 if not set)
-            copilot_url = os.getenv("COPILOT_BRIDGE_URL", "http://localhost:3030")
+            # Default to Direct Copilot SDK
+            github_token = os.getenv("GITHUB_TOKEN")
             try:
                 # Always try Copilot first
-                from ..core.llm_client_copilot import CopilotClient
-                self.llm = CopilotClient(temperature=0.2)
-                logger.info("✓ Using Copilot endpoint at %s", copilot_url)
+                from ..core.llm_client_direct import DirectCopilotClient
+                self.llm = DirectCopilotClient(temperature=0.2)
+                logger.info("✓ Using GitHub Copilot Direct SDK")
             except Exception as copilot_error:
                 # Fall back to Azure OpenAI only if Copilot fails
                 logger.warning(f"Copilot endpoint unavailable ({copilot_error}), falling back to Azure OpenAI")

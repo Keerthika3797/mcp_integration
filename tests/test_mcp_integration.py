@@ -97,10 +97,10 @@ def test_mcp_graceful_degradation():
 def test_llm_client_mcp_imports():
     """Test that LLM client can import MCP dependencies."""
     try:
-        from app.core.llm_client import ask_llm_to_self_heal
+        from app.core.llm_client_direct import ask_llm_to_self_heal
         assert ask_llm_to_self_heal is not None
     except ImportError as e:
-        pytest.fail(f"Failed to import enhanced llm_client: {e}")
+        pytest.fail(f"Failed to import enhanced llm_client_direct: {e}")
 
 
 def test_framework_resolver_mcp_imports():

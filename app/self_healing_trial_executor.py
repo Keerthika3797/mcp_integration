@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 from typing import Tuple, Dict, Any, Optional, List
 from .executor import run_trial_in_framework
-from .core.llm_client_copilot import CopilotClient
+from .core.llm_client_direct import DirectCopilotClient as CopilotClient
 import logging
 
 logger = logging.getLogger(__name__)

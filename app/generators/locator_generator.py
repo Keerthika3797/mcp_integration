@@ -173,7 +173,7 @@ def generate_locator_with_llm(
     - reasoning: Why this locator was chosen
     """
     try:
-        from ..core.llm_client_copilot import CopilotClient
+        from ..core.llm_client_direct import DirectCopilotClient
         use_copilot = True
     except ImportError:
         use_copilot = False

@@ -51,12 +51,12 @@ def main():
     except Exception as e:
         results.append(check("Filesystem MCP", lambda: None))
     
-    # 2. Copilot Bridge
-    print("\n🤖 Copilot Bridge:")
+    # 2. Copilot Direct SDK
+    print("\n🤖 Copilot Direct SDK:")
     try:
-        from app.core.llm_client_copilot import CopilotClient
-        client = CopilotClient()
-        results.append(check("Copilot Client", lambda: f"Bridge URL: {client.bridge_url}"))
+        from app.core.llm_client_direct import DirectCopilotClient
+        client = DirectCopilotClient()
+        results.append(check("Copilot Client", lambda: f"Direct SDK - Model: {client.model}"))
     except Exception as e:
         results.append(check("Copilot Client", lambda: None))
     

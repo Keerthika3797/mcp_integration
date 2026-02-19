@@ -69,19 +69,26 @@ This script will:
 Edit `.env` and add your API keys:
 
 ```env
-# Required for GitHub operations
+# Required for GitHub Copilot Direct SDK & GitHub MCP operations
+# Get from: https://github.com/settings/tokens
+# Required scopes: copilot, read:user, repo, read:org
 GITHUB_TOKEN=your_github_personal_access_token
 
-# Required for AI test generation
+# Optional: AI test generation (if not using Copilot)
 AZURE_OPENAI_KEY=your_azure_openai_key
 AZURE_OPENAI_ENDPOINT=https://your-resource.openai.azure.com/
+
+# Copilot Configuration
+COPILOT_MODE=direct  # Use Direct SDK (no VS Code needed)
 ```
 
 **Get API Keys:**
-- GitHub Token: https://github.com/settings/tokens (scopes: `repo`, `read:org`)
-- Azure OpenAI: https://portal.azure.com/
+- GitHub Token: https://github.com/settings/tokens (scopes: `copilot`, `read:user`, `repo`, `read:org`)
+- Azure OpenAI: https://portal.azure.com/ (optional if using Copilot)
 
-**Note:** Self-healing uses playwright-test-healer agent methodology - no web search API needed!
+**Copilot Setup:** See [QUICKSTART_COPILOT_DIRECT.md](QUICKSTART_COPILOT_DIRECT.md) for 5-minute setup guide
+
+**Note:** Self-healing uses GitHub Copilot Direct SDK - no VS Code extension needed!
 
 ### 5. Install Playwright Browsers
 
@@ -162,12 +169,12 @@ if success:
 **How it works**:
 1. **Test fails** with incorrect XPath/locator → Detected automatically
 2. **Playwright MCP captures** real page state at failure point
-3. **Copilot analyzes** failed vs actual elements using Microsoft Docs MCP + generated flows from `app/generated_flow`
+3. **GitHub Copilot Direct SDK analyzes** failed vs actual elements using Microsoft Docs MCP + generated flows
 4. **Generates better locators** (role-based, testid, label - resilient patterns)
 5. **Retries automatically** with healed script → Test passes ✅
 6. **Saves healed script** for future use
 
-**Cost**: 100% FREE (included with VS Code Copilot subscription)
+**Cost**: Included with GitHub Copilot subscription (no additional charges)
 
 **See**: [docs/RUNTIME_SELF_HEALING.md](docs/RUNTIME_SELF_HEALING.md) for complete guide
 
@@ -267,10 +274,10 @@ mcp_integration/
 ├── app/
 │   ├── api/                    # FastAPI backend
 │   ├── core/                   # Core utilities
-│   │   ├── llm_client.py      # LLM integration (self-healing)
-│   │   ├── mcp_client.py      # MCP server clients
-│   │   ├── vector_db.py       # Vector database
-│   │   └── browser_utils.py   # Browser utilities
+│   │   ├── llm_client_direct.py # GitHub Copilot Direct SDK
+│   │   ├── mcp_client.py       # MCP server clients
+│   │   ├── vector_db.py        # Vector database
+│   │   └── browser_utils.py    # Browser utilities
 │   ├── generators/             # Test generation
 │   │   └── agentic_script_agent.py  # AI script generation
 │   ├── recorder/               # Recording module

@@ -83,12 +83,12 @@ class TestCaseGenerator:
         if llm:
             self.llm = llm
         else:
-            copilot_url = os.getenv("COPILOT_BRIDGE_URL")
-            if copilot_url:
-                # Use Copilot bridge
-                from .llm_client_copilot import CopilotClient
-                self.llm = CopilotClient(temperature=0.2)
-                logger.info("TestCaseGenerator: Using Copilot bridge at %s", copilot_url)
+            github_token = os.getenv("GITHUB_TOKEN")
+            if github_token and github_token not in ["your_github_token_here", "your_github_personal_access_token"]:
+                # Use Direct Copilot SDK
+                from .core.llm_client_direct import DirectCopilotClient
+                self.llm = DirectCopilotClient(temperature=0.2)
+                logger.info("TestCaseGenerator: Using GitHub Copilot Direct SDK")
             else:
                 # Fall back to Azure OpenAI
                 self.llm = AzureChatOpenAI(

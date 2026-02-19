@@ -36,14 +36,13 @@ def ask_copilot_to_self_heal(
     Returns:
         Healed script with improved locators
     """
-    # This will be implemented by calling VS Code Copilot API
-    # For now, falls back to llm_client if available
+    # Use Direct Copilot SDK for self-healing
     try:
-        from .core.llm_client import ask_llm_to_self_heal
-        logger.info("[SelfHealing] Using llm_client.ask_llm_to_self_heal() as Copilot bridge")
+        from .core.llm_client_direct import ask_llm_to_self_heal
+        logger.info("[SelfHealing] Using Direct Copilot SDK for self-healing")
         return ask_llm_to_self_heal(failed_script, logs, ui_crawl)
     except ImportError:
-        logger.warning("[SelfHealing] Copilot API not configured, returning original script")
+        logger.warning("[SelfHealing] Copilot SDK not configured, returning original script")
         return failed_script
 
 
