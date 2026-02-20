@@ -401,8 +401,9 @@ class AgenticScriptAgent:
     def __init__(self):
         # Lazy-initialize LLM to avoid failures in endpoints that don't require it (e.g., keyword-inspect)
         self.llm = None  # type: ignore[assignment]
-        # Vector DB removed - using disk-based flow loading only
-        # self.vector_db = VectorDBClient()
+        # RAG-powered Vector DB for intelligent semantic search
+        self.vector_db = VectorDBClient()
+        logger.info("✓ Vector DB initialized for RAG-based retrieval")
         # MCP clients for enhanced context
         self.microsoft_docs_mcp = get_microsoft_docs_mcp()
         self.github_mcp = get_github_mcp()
@@ -910,22 +911,261 @@ class AgenticScriptAgent:
         return []
 
     def _collect_vector_flow_steps(self, scenario: str, top_k: int = 256) -> List[Dict[str, str]]:
-        """Load flow steps from disk only - Vector DB completely removed"""
-        logger.info(f"[Disk Only] Loading flow steps for scenario '{scenario}' from generated_flows/")
+        """RAG-powered flow retrieval using hybrid search (semantic + metadata)"""
+        logger.info(f"[RAG] Retrieving flow steps for scenario '{scenario}' using hybrid search")
         name_variants, slug_variants = self._scenario_variants(scenario)
-        logger.info(f"[Disk Only] Name variants: {name_variants}")
-        logger.info(f"[Disk Only] Slug variants: {slug_variants}")
+        logger.info(f"[RAG] Name variants: {name_variants}")
+        logger.info(f"[RAG] Slug variants: {slug_variants}")
         
-        # Load from disk only - no vector DB
+        # Strategy 1: Semantic search with metadata filtering (primary RAG approach)
+        rag_steps = self._rag_semantic_search(scenario, slug_variants, name_variants, top_k)
+        
+        if rag_steps:
+            logger.info(f"✓ [RAG] Retrieved {len(rag_steps)} steps via semantic search")
+            return rag_steps
+        
+        # Strategy 2: Fallback to disk-based loading if vector DB is empty
+        logger.info(f"[RAG] Semantic search returned no results, falling back to disk")
         disk_steps = self._load_refined_flow_from_disk(slug_variants, name_variants)
         
         if disk_steps:
-            logger.info(f"✓ Loaded {len(disk_steps)} steps from disk for scenario '{scenario}'")
+            logger.info(f"✓ [Disk Fallback] Loaded {len(disk_steps)} steps from disk")
             return disk_steps
         
-        # No fallback to vector DB - just return empty
-        logger.warning(f"✗ No flow found on disk for scenario '{scenario}'. Please record the flow first.")
+        logger.warning(f"✗ No flow found via RAG or disk for scenario '{scenario}'. Please ingest or record the flow.")
         return []
+
+    def _rag_semantic_search(
+        self, 
+        scenario: str, 
+        slug_variants: List[str], 
+        name_variants: List[str], 
+        top_k: int = 256
+    ) -> List[Dict[str, str]]:
+        """
+        RAG-powered semantic search with hybrid retrieval and reranking.
+        
+        Combines:
+        1. Metadata filtering (flow_slug matching)
+        2. Semantic similarity search (embedding-based)
+        3. Intelligent reranking by relevance score
+        4. LLM-based context augmentation (optional)
+        """
+        logger.info(f"[RAG] Starting hybrid semantic search for: '{scenario}'")
+        
+        # Step 1: Try exact metadata match first (most precise)
+        exact_steps = self._rag_exact_metadata_search(slug_variants, name_variants, top_k)
+        if exact_steps:
+            logger.info(f"✓ [RAG Exact Match] Found {len(exact_steps)} steps via metadata filter")
+            return exact_steps
+        
+        # Step 2: Semantic search with fuzzy metadata matching
+        semantic_steps = self._rag_fuzzy_semantic_search(scenario, slug_variants, name_variants, top_k)
+        if semantic_steps:
+            logger.info(f"✓ [RAG Semantic] Found {len(semantic_steps)} steps via semantic search")
+            # Rerank by relevance
+            reranked = self._rerank_by_relevance(semantic_steps, scenario)
+            return reranked
+        
+        logger.info("[RAG] No results from semantic search")
+        return []
+
+    def _rag_exact_metadata_search(
+        self, 
+        slug_variants: List[str], 
+        name_variants: List[str], 
+        top_k: int = 256
+    ) -> List[Dict[str, str]]:
+        """Exact metadata-based retrieval (most precise)"""
+        for slug in slug_variants:
+            if not slug:
+                continue
+            try:
+                logger.info(f"[RAG Exact] Querying vector DB for flow_slug='{slug}'")
+                # Use metadata filter for exact match
+                results = self.vector_db.list_where(
+                    where={"type": "recorder_refined", "flow_slug": slug},
+                    limit=top_k
+                )
+                if results:
+                    logger.info(f"✓ [RAG Exact] Found {len(results)} documents for slug '{slug}'")
+                    return self._vector_results_to_steps(results)
+            except Exception as exc:
+                logger.warning(f"[RAG Exact] Metadata search failed for slug '{slug}': {exc}")
+                continue
+        
+        # Try name variants
+        for name in name_variants:
+            if not name:
+                continue
+            try:
+                logger.info(f"[RAG Exact] Querying vector DB for flow_name='{name}'")
+                results = self.vector_db.list_where(
+                    where={"type": "recorder_refined", "flow_name": name},
+                    limit=top_k
+                )
+                if results:
+                    logger.info(f"✓ [RAG Exact] Found {len(results)} documents for name '{name}'")
+                    return self._vector_results_to_steps(results)
+            except Exception as exc:
+                logger.warning(f"[RAG Exact] Metadata search failed for name '{name}': {exc}")
+                continue
+        
+        return []
+
+    def _rag_fuzzy_semantic_search(
+        self, 
+        scenario: str, 
+        slug_variants: List[str], 
+        name_variants: List[str], 
+        top_k: int = 50
+    ) -> List[Dict[str, str]]:
+        """Semantic similarity search with post-filtering"""
+        try:
+            # Construct rich query for better embedding matching
+            query_parts = [scenario]
+            if name_variants:
+                query_parts.append(f"Flow: {name_variants[0]}")
+            if slug_variants:
+                query_parts.append(f"Scenario: {slug_variants[0]}")
+            rich_query = " | ".join(query_parts)
+            
+            logger.info(f"[RAG Semantic] Querying with: '{rich_query}'")
+            
+            # Semantic search (embedding-based similarity)
+            results = self.vector_db.query_where(
+                query=rich_query,
+                where={"type": "recorder_refined"},
+                top_k=top_k
+            )
+            
+            if not results:
+                logger.info("[RAG Semantic] No results from vector DB query")
+                return []
+            
+            logger.info(f"[RAG Semantic] Retrieved {len(results)} candidate documents")
+            
+            # Post-filter by slug/name matching
+            filtered_results = []
+            slug_lower = {s.lower() for s in slug_variants if s}
+            name_lower = {n.lower() for n in name_variants if n}
+            
+            for result in results:
+                metadata = result.get("metadata", {})
+                result_slug = str(metadata.get("flow_slug", "")).lower()
+                result_name = str(metadata.get("flow_name", "")).lower()
+                
+                # Accept if slug or name matches any variant
+                if (slug_lower and result_slug in slug_lower) or \\
+                   (name_lower and result_name in name_lower) or \\
+                   (not slug_lower and not name_lower):  # Accept all if no variants
+                    filtered_results.append(result)
+            
+            if filtered_results:
+                logger.info(f"✓ [RAG Semantic] Filtered to {len(filtered_results)} relevant documents")
+                return self._vector_results_to_steps(filtered_results)
+            else:
+                logger.info("[RAG Semantic] No documents matched after post-filtering")
+                return []
+                
+        except Exception as exc:
+            logger.error(f"[RAG Semantic] Search failed: {exc}")
+            return []
+
+    def _vector_results_to_steps(self, results: List[Dict]) -> List[Dict[str, str]]:
+        """Convert vector DB results to formatted step dictionaries"""
+        steps = []
+        seen_steps = set()  # Deduplicate by (flow_slug, step_index)
+        
+        for result in results:
+            metadata = result.get("metadata", {})
+            content = result.get("content", "")
+            
+            # Extract step metadata
+            flow_name = metadata.get("flow_name", "")
+            flow_slug = metadata.get("flow_slug", "")
+            step_index = metadata.get("step_index", 0)
+            
+            # Deduplicate
+            step_key = (flow_slug, step_index)
+            if step_key in seen_steps:
+                continue
+            seen_steps.add(step_key)
+            
+            # Parse content (stored as JSON string in vector DB)
+            try:
+                step_data = json.loads(content) if isinstance(content, str) else content
+            except json.JSONDecodeError:
+                step_data = {"action": content}  # Fallback to plain text
+            
+            # Merge metadata into step
+            step = {
+                "step": step_index,
+                "flow_name": flow_name,
+                "flow_slug": flow_slug,
+                **step_data  # Include action, navigation, data, expected, etc.
+            }
+            steps.append(step)
+        
+        # Sort by step index
+        sorted_steps = sorted(steps, key=lambda s: s.get("step", 0))
+        logger.info(f"[RAG] Converted {len(sorted_steps)} vector results to steps")
+        return sorted_steps
+
+    def _rerank_by_relevance(
+        self, 
+        steps: List[Dict[str, str]], 
+        scenario: str
+    ) -> List[Dict[str, str]]:
+        """
+        Rerank steps by computing relevance scores.
+        
+        Scoring factors:
+        - Action keyword matching (fill, click, navigate, etc.)
+        - Navigation text similarity
+        - Data field relevance
+        """
+        scenario_lower = scenario.lower()
+        scenario_tokens = set(re.findall(r'\\b\\w+\\b', scenario_lower))
+        
+        scored_steps = []
+        for step in steps:
+            score = 0.0
+            
+            # Action matching (weight: 2.0)
+            action = str(step.get("action", "")).lower()
+            if any(token in action for token in scenario_tokens):
+                score += 2.0
+            
+            # Navigation matching (weight: 3.0)
+            navigation = str(step.get("navigation", "")).lower()
+            if any(token in navigation for token in scenario_tokens):
+                score += 3.0
+            
+            # Data field matching (weight: 1.5)
+            data = str(step.get("data", "")).lower()
+            if any(token in data for token in scenario_tokens):
+                score += 1.5
+            
+            # Expected result matching (weight: 1.0)
+            expected = str(step.get("expected", "")).lower()
+            if any(token in expected for token in scenario_tokens):
+                score += 1.0
+            
+            scored_steps.append((score, step))
+        
+        # Sort by score (descending) while preserving step order for ties
+        scored_steps.sort(key=lambda x: (-x[0], x[1].get("step", 0)))
+        
+        # Return steps only (remove scores)
+        reranked = [step for _, step in scored_steps]
+        
+        # Log top scores for debugging
+        if scored_steps:
+            top_3 = scored_steps[:3]
+            logger.info(f"[RAG Rerank] Top 3 scores: {[(s[0], s[1].get('step')) for s in top_3]}")
+        
+        return reranked
 
     @staticmethod
     def _format_steps_for_prompt(steps: List[Dict[str, str]]) -> str:

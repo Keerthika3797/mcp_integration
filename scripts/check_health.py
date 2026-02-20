@@ -127,13 +127,6 @@ def main():
     except Exception as e:
         results.append(check("React Frontend", lambda: "Not running (start with: cd frontend && npm run dev)"))
     
-    try:
-        import requests
-        resp = requests.get("http://localhost:3030/health", timeout=2)
-        results.append(check("Copilot Bridge", lambda: f"Status: {resp.status_code}"))
-    except Exception as e:
-        results.append(check("Copilot Bridge", lambda: "Not running (optional - uses VS Code Copilot extension)"))
-    
     # Summary
     print("\n" + "=" * 60)
     passed = sum(results)

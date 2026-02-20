@@ -66,18 +66,18 @@ COPILOT_MODEL=gpt-4
 COPILOT_TEMPERATURE=0.2
 ```
 
-### 3. Switch to Direct Mode
+### 3. Verify Direct Mode
 
-#### Option A: Use the Switcher Script (Recommended)
+The project is now configured to use Direct SDK by default. Verify your setup:
 
 ```bash
-python switch_copilot_mode.py direct
+python scripts/check_health.py
 ```
 
-This will:
-- Update all imports to use `llm_client_direct`
-- Configure environment for direct API access
-- Show verification steps
+This will verify:
+- GitHub token is configured
+- Direct SDK can access Copilot API
+- MCP servers are accessible
 
 #### Option B: Manual Switch
 
@@ -101,13 +101,14 @@ from app.core.llm_client_direct import CopilotClient
 ### 4. Verify Setup
 
 ```bash
-python verify_copilot_direct.py
+python scripts/check_health.py
 ```
 
 This will:
 - Check if `GITHUB_TOKEN` is set
-- Test API connection
-- Verify authentication
+- Test Copilot Direct SDK
+- Verify MCP servers
+- Check all components
 - Show available models
 
 ## Usage
@@ -154,18 +155,9 @@ Or in code:
 client = CopilotClient(model="claude-sonnet-4.5")
 ```
 
-## Switching Back to VS Code Bridge
+## Architecture Notes
 
-If you need to switch back to the VS Code bridge:
-
-```bash
-python switch_copilot_mode.py bridge
-```
-
-This will:
-- Restore imports to use `llm_client_copilot`
-- Update environment for localhost bridge
-- Provide instructions to start VS Code extension
+This project uses GitHub Copilot Direct SDK exclusively. The VS Code bridge architecture has been removed for simplicity and reliability.
 
 ## Troubleshooting
 
@@ -268,10 +260,9 @@ For production environments:
 ## Next Steps
 
 1. ✅ Get GitHub token
-2. ✅ Add to `.env` file
-3. ✅ Run switcher: `python switch_copilot_mode.py direct`
-4. ✅ Verify: `python verify_copilot_direct.py`
-5. ✅ Test with your application
+2. ✅ Add to `.env` file with `COPILOT_MODE=direct`
+3. ✅ Verify: `python scripts/check_health.py`
+4. ✅ Test with your application
 
 ## Support
 

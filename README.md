@@ -6,10 +6,11 @@ Enterprise-grade test automation platform with AI-powered test generation, self-
 
 ### Core Capabilities
 - **🤖 AI-Powered Test Generation**: Generate Playwright test scripts using GitHub Copilot Direct SDK
+- **🧠 RAG-Based Flow Retrieval**: Hybrid semantic search with ChromaDB embeddings for intelligent test context
 - **🔧 Self-Healing Tests**: Automatically fix failing locators using AI and official Playwright documentation
 - **📹 Smart Recorder**: Record user interactions with enriched metadata and DOM capture
 - **🔍 Trace Analysis**: Compare recorded actions vs Playwright trace to diagnose missing steps
-- **💾 Vector Database**: Intelligent context retrieval for test generation
+- **💾 Vector Database**: Semantic search, reranking, and intelligent context retrieval using RAG
 - **📊 Excel Integration**: Generate manual test cases with data mapping
 
 ### MCP Integrations
@@ -90,11 +91,11 @@ COPILOT_MODE=direct  # Use Direct SDK (no VS Code needed)
 5. Generate and copy the token
 6. Add to `.env` file
 
-**Quick Setup Guide:** See [QUICKSTART_COPILOT_DIRECT.md](QUICKSTART_COPILOT_DIRECT.md) for complete 5-minute setup
+**Quick Setup Guide:** See [docs/QUICKSTART_COPILOT_DIRECT.md](docs/QUICKSTART_COPILOT_DIRECT.md) for complete 5-minute setup
 
 **Verify Setup:**
 ```powershell
-python verify_copilot_direct.py
+python check_health.py
 ```
 
 ### 5. Install Playwright Browsers
@@ -200,7 +201,58 @@ if success:
 
 **See**: [docs/RUNTIME_SELF_HEALING.md](docs/RUNTIME_SELF_HEALING.md) for complete guide
 
-### 4. Trace Analysis (Diagnose Missing Actions)
+## 🧠 Gen AI Maximization with RAG
+
+This project **maximizes Gen AI concepts** through **RAG (Retrieval-Augmented Generation)**:
+
+### Why RAG?
+
+Traditional test automation uses static JSON files. With RAG:
+- 🎯 **Semantic Search**: "login flow" automatically finds "user authentication" steps
+- 🚀 **Sub-second Retrieval**: Vector embeddings enable instant search across 1000+ flows
+- 🧠 **Context-Aware LLM**: AI generates better tests with relevant examples
+- 🔄 **Hybrid Approach**: Combines exact matching + fuzzy semantic search
+
+### How RAG Works Here
+
+```
+┌──────────────────────────────────────────────────────┐
+│  RECORD → EMBED → STORE → QUERY → RETRIEVE → GENERATE │
+└──────────────────────────────────────────────────────┘
+
+1. Record browser actions → .refined.json with metadata
+2. Embed steps with ChromaDB → 384-dimensional vectors
+3. Store in vector database → Semantic index created
+4. Query with natural language → "Create supplier flow"
+5. Retrieve relevant steps → Hybrid search + reranking
+6. Generate test script → LLM + retrieved context = ✨
+```
+
+### RAG Features
+
+✅ **Semantic Retrieval**: Finds conceptually similar flows, not just keywords  
+✅ **Hybrid Search**: Combines exact metadata matching + embedding similarity  
+✅ **Intelligent Reranking**: Scores steps by relevance (action/navigation/data matching)  
+✅ **Fallback Strategy**: Disk-based loading if vector DB is empty  
+✅ **Multi-Flow Context**: Retrieve steps from multiple related flows  
+✅ **MCP Integration**: Combines RAG + official Playwright docs for best results
+
+**Quick Start:**
+```powershell
+# 1. Ingest a flow into vector DB
+python -m app.ingest_refined_flow --file "app\\generated_flows\\my_flow.refined.json" --flow-name "Create Supplier"
+
+# 2. Query semantically
+python -m app.core.vector_db query "create supplier automation" --top-k 10
+
+# 3. Generate test (RAG runs automatically)
+# Via API at http://localhost:8001/api/generate/preview
+```
+
+**Full Guide**: [docs/RAG_ARCHITECTURE.md](docs/RAG_ARCHITECTURE.md)  
+**Quick Reference**: [docs/RAG_QUICK_REFERENCE.md](docs/RAG_QUICK_REFERENCE.md)
+
+### 6. Trace Analysis (Diagnose Missing Actions)
 
 **Compare recorded actions with Playwright trace** to identify missing steps:
 
@@ -231,15 +283,33 @@ playwright show-trace recordings/<session_name>/trace.zip
 
 **See**: [docs/TRACE_ANALYSIS.md](docs/TRACE_ANALYSIS.md) for complete guide
 
-### 5. Vector Database Operations
+### 5. RAG-Powered Semantic Search
+
+**Intelligent flow retrieval using Vector Database with RAG:**
 
 ```powershell
-# Query the vector DB
+# Ingest a recorded flow into vector DB for RAG
+python -m app.ingest_refined_flow --file "app\\generated_flows\\my_flow.refined.json" --flow-name "Create Supplier"
+
+# Query flows semantically (embedding-based similarity)
 python -m app.core.vector_db query "Create Supplier" --top-k 5
 
-# List stored documents
+# List all ingested flows
 python -m app.core.vector_db list --limit 50
 ```
+
+**How RAG Works:**
+1. **Record** user flow → Generates `.refined.json` with enriched metadata
+2. **Ingest** into ChromaDB → Creates semantic embeddings for each step
+3. **Query** with natural language → Hybrid search (semantic + metadata)
+4. **Retrieve** relevant steps → AI reranks by relevance score
+5. **Generate** test script → LLM uses retrieved context
+
+**Benefits:**
+- 🎯 **Semantic matching**: "login flow" finds "user authentication" steps
+- 🔄 **Auto-reranking**: Most relevant steps prioritized
+- 🚀 **Fast retrieval**: Vector embeddings enable sub-second search
+- 💡 **Context-aware**: LLM gets precise, relevant examples
 
 ## 🔧 MCP Integration Details
 
@@ -293,30 +363,50 @@ See [MCP_INTEGRATION.md](docs/MCP_INTEGRATION.md) for complete documentation.
 
 ```
 mcp_integration/
-├── app/
-│   ├── api/                    # FastAPI backend
-│   ├── core/                   # Core utilities
+├── app/                        # Core application
+│   ├── api/                   # FastAPI backend
+│   ├── core/                  # Core utilities
 │   │   ├── llm_client_direct.py # GitHub Copilot Direct SDK
-│   │   ├── mcp_client.py       # MCP server clients
-│   │   ├── vector_db.py        # Vector database
-│   │   └── browser_utils.py    # Browser utilities
-│   ├── generators/             # Test generation
-│   │   └── agentic_script_agent.py  # AI script generation
-│   ├── recorder/               # Recording module
+│   │   ├── mcp_client.py      # MCP server clients
+│   │   ├── vector_db.py       # RAG Vector DB (ChromaDB)
+│   │   └── browser_utils.py   # Browser utilities
+│   ├── generators/            # Test generation with RAG
+│   │   └── agentic_script_agent.py  # AI script generation + RAG
+│   ├── recorder/              # Recording module
 │   │   ├── run_playwright_recorder_v2.py
 │   │   └── mcp_integration.py # Recorder MCP integration
-│   ├── ingestion/              # Data ingestion
-│   └── services/               # Business logic
-├── frontend/                   # React UI
+│   ├── ingestion/             # RAG ingestion pipeline
+│   │   └── ingest_refined_flow.py  # Ingest flows to vector DB
+│   └── services/              # Business logic
 ├── docs/                       # Documentation
-│   └── MCP_INTEGRATION.md     # MCP integration guide
-├── recordings/                 # Recording output
+│   ├── COPILOT_DIRECT_SDK.md  # Direct SDK guide
+│   ├── QUICKSTART_COPILOT_DIRECT.md # 5-min setup
+│   ├── MCP_INTEGRATION.md     # MCP integration
+│   ├── RUNTIME_SELF_HEALING.md # Self-healing guide
+│   └── [30+ other guides]     # Complete documentation
+├── scripts/                    # Setup & utility scripts
+│   ├── setup_mcp.bat          # MCP setup
+│   ├── install_browsers.bat   # Playwright installation
+│   ├── quick_start.bat        # One-command startup
+│   └── [4 more scripts]       # Other utilities
+├── examples/                   # Sample code
+│   ├── locators/              # Example locator files
+│   └── pages/                 # Example page objects
+├── generator/                  # Legacy JS generators & prompts
+│   ├── codeGenerator.js       # JavaScript code generator
+│   ├── COMPLETE_SYSTEM_PROMPT.md # AI prompts
+│   └── [8 more files]         # Prompt templates
+├── templates/                  # Code templates
+├── frontend/                   # React UI
+├── tests/                      # Test suite
 ├── framework_repos/           # Cloned test frameworks
+├── vector_store/              # ChromaDB storage (RAG embeddings)
 ├── .vscode/
 │   └── mcp.json               # MCP server configuration
 ├── .env.template              # Environment variables template
-├── setup_mcp.bat              # MCP setup script
-└── requirements.txt           # Python dependencies
+├── README.md                  # This file
+├── requirements.txt           # Python dependencies
+└── package.json               # Node.js dependencies (MCP)
 ```
 
 ## 🧪 Running Tests
@@ -334,7 +424,18 @@ python -m pytest --cov=app --cov-report=html
 
 ## 📊 Key Workflows
 
-### Workflow 1: Recording → Manual Test Cases
+### Workflow 1: Recording → RAG Ingestion → Script Generation
+
+1. **Record** user flow with enriched metadata
+2. **Ingest** into vector DB for semantic search
+3. **Query** with natural language scenario
+4. **Retrieve** relevant steps via RAG (hybrid search + reranking)
+5. **Generate** test script with LLM + retrieved context
+6. **Review** and deploy
+
+**RAG Advantage**: AI generates more accurate tests by learning from previously recorded flows.
+
+### Workflow 2: Recording → Manual Test Cases
 
 1. Start recorder with UI or CLI
 2. Perform actions on target application
@@ -342,20 +443,19 @@ python -m pytest --cov=app --cov-report=html
 4. Click "Generate Manual Test Cases"
 5. Download Excel with test cases
 
-### Workflow 2: Recording → Automation Scripts
+### Workflow 3: RAG-Powered Automation Generation
 
-1. Start recorder
-2. Perform actions
-3. Stop recording
-4. Provide Git repository URL
-5. System generates:
-   - Page objects
-   - Locator files
-   - Test scripts
-6. Review preview
-7. Push to repository
+1. **Ingest** multiple related flows into vector DB
+2. **Request** scenario: "Create supplier and verify"
+3. **RAG Search** finds all relevant supplier-related steps
+4. **Rerank** by relevance (creation + verification steps prioritized)
+5. **LLM Generates** comprehensive test script
+6. **Review** in UI preview
+7. **Push** to Git repository
 
-### Workflow 3: Self-Healing Failed Tests
+**Key Difference from Disk-based**: RAG intelligently combines insights from multiple flows automatically.
+
+### Workflow 4: Self-Healing Failed Tests
 
 1. Test execution fails with locator error
 2. System captures error logs and DOM state

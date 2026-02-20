@@ -38,37 +38,22 @@ GITHUB_TOKEN=your_github_personal_access_token
 # To your actual token:
 GITHUB_TOKEN=ghp_your_actual_token_here
 
-# Set mode to direct:
+# Set mode to direct (default and only mode):
 COPILOT_MODE=direct
 ```
 
-### 3. Switch to Direct Mode (30 seconds)
+### 3. Verify Setup (1 minute)
 
 ```bash
-python switch_copilot_mode.py direct
+python scripts/check_health.py
 ```
 
 Expected output:
 ```
-🔄 Switching to DIRECT mode...
-✅ Updated 15 files to use Direct SDK
-✅ .env file updated
-🎉 Successfully switched to DIRECT mode!
-```
-
-### 4. Verify Setup (1 minute)
-
-```bash
-python verify_copilot_direct.py
-```
-
-Expected output:
-```
-✅ GITHUB_TOKEN found
-✅ Authenticated as: YourUsername
-✅ Copilot API working!
-✅ Client initialized
-✅ All checks passed!
+✅ Microsoft Docs MCP: OK
+✅ GitHub MCP: OK
+✅ Copilot Client: Direct SDK - Model: gpt-4
+✅ All systems operational!
 ```
 
 ### 5. Test It! (30 seconds)
@@ -131,13 +116,6 @@ GITHUB_TOKEN=ghp_your_token_here
 3. Verify token has required scopes
 4. Try generating a new token
 
-### "Import error"
-
-Make sure you ran:
-```bash
-python switch_copilot_mode.py direct
-```
-
 ## Next Steps
 
 ### For Development
@@ -173,14 +151,6 @@ messages = [
 response = client.invoke_with_messages(messages)
 ```
 
-## Switching Back to Bridge
-
-If you need VS Code bridge again:
-
-```bash
-python switch_copilot_mode.py bridge
-```
-
 ## Support
 
 - 📖 **Full Documentation:** [COPILOT_DIRECT_SDK.md](COPILOT_DIRECT_SDK.md)
@@ -203,8 +173,8 @@ python switch_copilot_mode.py bridge
 
 - [ ] Generated GitHub token
 - [ ] Added token to `.env` file
-- [ ] Ran `switch_copilot_mode.py direct`
-- [ ] Ran `verify_copilot_direct.py` (all passed)
+- [ ] Set `COPILOT_MODE=direct` in `.env`
+- [ ] Ran `scripts/check_health.py` (all passed)
 - [ ] Tested with simple script
 - [ ] Logs show `[COPILOT DIRECT]` messages
 
